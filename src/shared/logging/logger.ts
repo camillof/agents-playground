@@ -138,16 +138,8 @@ export class AgentLogger {
         console.log(chalk.gray(`   Output: ${line}`));
       });
     }
-    
+
     // Always decrease indent level, even if not logging, to keep state consistent if level changes
-    // Wait, if I don't log agentStart, I shouldn't increment indent.
-    // So if I don't log agentStart, I should probably not increment indent.
-    // However, indentLevel is private state. 
-    // In agentStart:
-    // if (!this.shouldLog('normal')) return;
-    // this.indentLevel++;
-    // So if normal logging is off, indent is not increased.
-    // So here I should also check before decreasing.
     if (this.shouldLog('normal')) {
         this.indentLevel = Math.max(0, this.indentLevel - 1);
     }

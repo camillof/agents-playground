@@ -78,7 +78,7 @@ Your role: Solve mathematical problems and provide clear explanations.
 
 User Request: ${state.input}
 
-You have access to a calculator tool for computations. Use it when needed.
+You have access to a calculator tool for computations. Use it as much as possible.
 Provide a clear, step-by-step solution with explanations.`;
 
     logger.llmCall(prompt, modelName);

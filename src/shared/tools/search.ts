@@ -1,17 +1,12 @@
 import { DynamicStructuredTool } from '@langchain/core/tools';
 import { z } from 'zod';
+import { withToolLogging } from './tool-logger.js';
 
 /**
  * Mock search tool for demonstration purposes
  * In a real application, this would call an actual search API
  */
-export const searchTool = new DynamicStructuredTool({
-  name: 'search',
-  description: 'Searches for information on a given topic. Use this when you need to find information or research a subject.',
-  schema: z.object({
-    query: z.string().describe('The search query'),
-  }),
-  func: async ({ query }) => {
+const searchFunc = async ({ query }: { query: string }) => {
     // Mock search results based on common queries
     const mockResults = getMockSearchResults(query.toLowerCase());
 
@@ -20,7 +15,15 @@ export const searchTool = new DynamicStructuredTool({
       results: mockResults,
       source: 'mock_search',
     });
-  },
+};
+
+export const searchTool = new DynamicStructuredTool({
+  name: 'search',
+  description: 'Searches for information on a given topic. Use this when you need to find information or research a subject.',
+  schema: z.object({
+    query: z.string().describe('The search query'),
+  }),
+  func: withToolLogging('search', searchFunc),
 });
 
 /**

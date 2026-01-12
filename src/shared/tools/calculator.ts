@@ -1,19 +1,12 @@
 import { DynamicStructuredTool } from '@langchain/core/tools';
 import { z } from 'zod';
+import { withToolLogging } from './tool-logger.js';
 
 /**
  * Calculator tool for basic math operations
  * Demonstrates tool usage in agent architectures
  */
-export const calculatorTool = new DynamicStructuredTool({
-  name: 'calculator',
-  description: 'Performs basic mathematical operations: add, subtract, multiply, divide, power, sqrt. Use this when you need to calculate numbers.',
-  schema: z.object({
-    operation: z.enum(['add', 'subtract', 'multiply', 'divide', 'power', 'sqrt']).describe('The mathematical operation to perform'),
-    a: z.number().describe('The first number'),
-    b: z.number().optional().describe('The second number (not required for sqrt)'),
-  }),
-  func: async ({ operation, a, b }) => {
+const calculatorFunc = async ({ operation, a, b }: { operation: string; a: number; b?: number }) => {
     let result: number;
 
     switch (operation) {
@@ -53,5 +46,15 @@ export const calculatorTool = new DynamicStructuredTool({
       result,
       formatted: `${operation}(${a}${b !== undefined ? ', ' + b : ''}) = ${result}`,
     });
-  },
+};
+
+export const calculatorTool = new DynamicStructuredTool({
+  name: 'calculator',
+  description: 'Performs basic mathematical operations: add, subtract, multiply, divide, power, sqrt. Use this when you need to calculate numbers.',
+  schema: z.object({
+    operation: z.enum(['add', 'subtract', 'multiply', 'divide', 'power', 'sqrt']).describe('The mathematical operation to perform'),
+    a: z.number().describe('The first number'),
+    b: z.number().optional().describe('The second number (not required for sqrt)'),
+  }),
+  func: withToolLogging('calculator', calculatorFunc),
 });
