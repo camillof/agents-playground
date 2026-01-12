@@ -1,0 +1,102 @@
+import { StateGraph, END } from '@langchain/langgraph';
+import { HierarchicalStateAnnotation, HierarchicalState } from '../../shared/types/state.js';
+import { managerNode, researchWorkerNode, analysisWorkerNode, writingWorkerNode } from './nodes.js';
+import { AgentLogger } from '../../shared/logging/logger.js';
+
+const logger = new AgentLogger('Hierarchical');
+
+/**
+ * Routing function - manager decides where to go next
+ */
+function routeManager(state: HierarchicalState): string {
+  const next = state.next;
+
+  if (next === '__end__') {
+    logger.transition('manager', 'end', 'All work complete');
+    return END;
+  }
+
+  logger.transition('manager', next, `Delegating to ${next} worker`);
+  return next;
+}
+
+/**
+ * Create and compile the Hierarchical architecture graph
+ *
+ * Flow: Manager → Worker 1 → Manager → Worker 2 → Manager → ... → Final Output
+ *
+ * The manager coordinates multiple workers, reviewing their work and delegating next steps.
+ */
+export function createHierarchicalGraph() {
+  const workflow = new StateGraph(HierarchicalStateAnnotation)
+    // Add manager node
+    .addNode('manager', managerNode)
+
+    // Add worker nodes
+    .addNode('research', researchWorkerNode)
+    .addNode('analysis', analysisWorkerNode)
+    .addNode('writing', writingWorkerNode)
+
+    // Start with manager
+    .addEdge('__start__', 'manager')
+
+    // Manager conditionally routes to workers or end
+    .addConditionalEdges('manager', routeManager, {
+      research: 'research',
+      analysis: 'analysis',
+      writing: 'writing',
+      [END]: END,
+    })
+
+    // All workers return to manager
+    .addEdge('research', 'manager')
+    .addEdge('analysis', 'manager')
+    .addEdge('writing', 'manager');
+
+  return workflow.compile();
+}
+
+/**
+ * Run the hierarchical architecture with a given input
+ */
+export async function runHierarchical(input: string) {
+  logger.architectureStart(
+    'Hierarchical (Manager/Worker)',
+    'Manager coordinates specialized workers.\nWorkers report back to manager who synthesizes final output.'
+  );
+
+  const graph = createHierarchicalGraph();
+
+  try {
+    const result = await graph.invoke({
+      task: input,
+      managerPlan: '',
+      workerResults: {},
+      managerReview: '',
+      finalOutput: '',
+      next: '',
+    });
+
+    logger.success('All workers completed, manager synthesized final output');
+    logger.finalResult(result.finalOutput);
+
+    return result;
+  } catch (error) {
+    logger.error('Hierarchical architecture failed', error as Error);
+    throw error;
+  }
+}
+
+// If run directly, execute with example task
+if (import.meta.url === `file://${process.argv[1]}`) {
+  const exampleTask = 'Write a comprehensive blog post about the benefits of TypeScript, including code examples and real-world use cases.';
+
+  runHierarchical(exampleTask)
+    .then(() => {
+      process.exit(0);
+    })
+    .catch((error) => {
+      console.error('Failed to run hierarchical architecture:', error);
+      process.exit(1);
+    });
+}

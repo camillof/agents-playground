@@ -1,0 +1,47 @@
+{
+  "name": "multi-agent-architectures",
+  "version": "1.0.0",
+  "description": "Educational project for learning multi-agent architectures with LangChain/LangGraph",
+  "type": "module",
+  "main": "dist/index.js",
+  "scripts": {
+    "start": "tsx src/index.ts",
+    "dev": "tsx src/index.ts",
+    "build": "tsc",
+    "sequential": "tsx src/architectures/sequential/graph.ts",
+    "router": "tsx src/architectures/router/graph.ts",
+    "parallel": "tsx src/architectures/parallel/graph.ts",
+    "reflection": "tsx src/architectures/reflection/graph.ts",
+    "hierarchical": "tsx src/architectures/hierarchical/graph.ts"
+  },
+  "keywords": [
+    "langchain",
+    "langgraph",
+    "multi-agent",
+    "ai",
+    "agents",
+    "educational"
+  ],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "@inquirer/prompts": "^8.2.0",
+    "@langchain/anthropic": "^1.3.7",
+    "@langchain/community": "^1.1.3",
+    "@langchain/core": "^1.1.12",
+    "@langchain/langgraph": "^1.0.7",
+    "@langchain/ollama": "^1.1.0",
+    "@langchain/openai": "^1.2.1",
+    "boxen": "^8.0.1",
+    "chalk": "^5.6.2",
+    "dotenv": "^16.4.5",
+    "langchain": "^1.2.7",
+    "ora": "^9.0.0",
+    "zod": "^3.23.8"
+  },
+  "devDependencies": {
+    "@types/node": "^25.0.6",
+    "tsx": "^4.21.0",
+    "typescript": "^5.9.3"
+  }
+}
