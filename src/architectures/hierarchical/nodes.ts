@@ -133,7 +133,8 @@ export async function researchWorkerNode(state: HierarchicalState): Promise<Part
   logger.agentStart('Research Worker', 'Information Gathering', state.task);
 
   try {
-    const llm = LLMFactory.create().bind({ tools: [searchTool] });
+    const baseLlm = LLMFactory.create();
+    const llm = baseLlm.bindTools ? baseLlm.bindTools([searchTool]) : baseLlm;
     const modelName = LLMFactory.getProviderName();
 
     const prompt = `You are a Research Worker in a hierarchical multi-agent system.

@@ -68,7 +68,8 @@ export async function mathSpecialistNode(state: RouterState): Promise<Partial<Ro
   logger.agentStart('Math Specialist', 'Mathematical Processing', state.input);
 
   try {
-    const llm = LLMFactory.create().bind({ tools: [calculatorTool] });
+    const baseLlm = LLMFactory.create();
+    const llm = baseLlm.bindTools ? baseLlm.bindTools([calculatorTool]) : baseLlm;
     const modelName = LLMFactory.getProviderName();
 
     const prompt = `You are a Math Specialist agent.
@@ -105,7 +106,8 @@ export async function textSpecialistNode(state: RouterState): Promise<Partial<Ro
   logger.agentStart('Text Specialist', 'Content Generation', state.input);
 
   try {
-    const llm = LLMFactory.create().bind({ tools: [searchTool] });
+    const baseLlm = LLMFactory.create();
+    const llm = baseLlm.bindTools ? baseLlm.bindTools([searchTool]) : baseLlm;
     const modelName = LLMFactory.getProviderName();
 
     const prompt = `You are a Text Specialist agent.
