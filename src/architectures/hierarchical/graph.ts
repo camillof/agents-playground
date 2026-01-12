@@ -1,6 +1,6 @@
 import { StateGraph, END } from '@langchain/langgraph';
 import { HierarchicalStateAnnotation, HierarchicalState } from '../../shared/types/state.js';
-import { managerNode, researchWorkerNode, analysisWorkerNode, writingWorkerNode } from './nodes.js';
+import { managerNode, researchWorkerNode, analysisWorkerNode, writingWorkerNode, toolNode } from './nodes.js';
 import { AgentLogger } from '../../shared/logging/logger.js';
 import { saveMermaidGraph } from '../../shared/logging/graph-drawer.js';
 
@@ -22,6 +22,21 @@ function routeManager(state: HierarchicalState): string {
 }
 
 /**
+ * Routing function - decides whether to call tools or continue
+ */
+function shouldCallTool(state: HierarchicalState): string {
+  const hasPendingTools = state.pendingToolCalls === true;
+
+  if (hasPendingTools) {
+    logger.transition('worker', 'tools', 'Tool calls requested');
+    return 'tools';
+  }
+
+  logger.transition('worker', 'manager', 'No tool calls, returning to manager');
+  return 'manager';
+}
+
+/**
  * Create and compile the Hierarchical architecture graph
  *
  * Flow: Manager → Worker 1 → Manager → Worker 2 → Manager → ... → Final Output
@@ -38,6 +53,9 @@ export function createHierarchicalGraph() {
     .addNode('analysis', analysisWorkerNode)
     .addNode('writing', writingWorkerNode)
 
+    // Add tool execution node
+    .addNode('tools', toolNode)
+
     // Start with manager
     .addEdge('__start__', 'manager')
 
@@ -49,10 +67,18 @@ export function createHierarchicalGraph() {
       [END]: END,
     })
 
-    // All workers return to manager
-    .addEdge('research', 'manager')
+    // Research worker can call tools or return to manager
+    .addConditionalEdges('research', shouldCallTool, {
+      tools: 'tools',
+      manager: 'manager',
+    })
+
+    // Analysis and writing workers return directly to manager (no tools)
     .addEdge('analysis', 'manager')
-    .addEdge('writing', 'manager');
+    .addEdge('writing', 'manager')
+
+    // After tools are executed, loop back to research worker (only worker that uses tools)
+    .addEdge('tools', 'research');
 
   const compiled = workflow.compile();
   saveMermaidGraph(compiled, 'hierarchical').catch(console.error);
@@ -78,7 +104,10 @@ export async function runHierarchical(input: string) {
       managerReview: '',
       finalOutput: '',
       next: '',
-    });
+      messages: [],
+      pendingToolCalls: false,
+      currentWorker: '',
+    }, { recursionLimit: 100 }); // https://docs.langchain.com/oss/javascript/langgraph/GRAPH_RECURSION_LIMIT/
 
     logger.success('All workers completed, manager synthesized final output');
     logger.finalResult(result.finalOutput);

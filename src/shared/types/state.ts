@@ -140,6 +140,24 @@ export const HierarchicalStateAnnotation = Annotation.Root({
 
   // Next node to execute (for routing)
   next: Annotation<string>(),
+
+  // Messages for LLM conversation with tools
+  messages: Annotation<any[]>({
+    reducer: (current, update) => [...current, ...update],
+    default: () => [],
+  }),
+
+  // Flag to indicate if there are pending tool calls
+  pendingToolCalls: Annotation<boolean>({
+    reducer: (_, update) => update,
+    default: () => false,
+  }),
+
+  // Track which worker is currently active (for tool routing)
+  currentWorker: Annotation<string>({
+    reducer: (_, update) => update,
+    default: () => '',
+  }),
 });
 
 export type HierarchicalState = typeof HierarchicalStateAnnotation.State;

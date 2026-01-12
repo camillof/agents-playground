@@ -11,24 +11,24 @@ const calculatorFunc = async ({ operation, a, b }: { operation: string; a: numbe
 
     switch (operation) {
       case 'add':
-        if (b === undefined) throw new Error('Parameter b is required for add operation');
+        if (b === undefined || b === null) throw new Error('Parameter b is required for add operation');
         result = a + b;
         break;
       case 'subtract':
-        if (b === undefined) throw new Error('Parameter b is required for subtract operation');
+        if (b === undefined || b === null) throw new Error('Parameter b is required for subtract operation');
         result = a - b;
         break;
       case 'multiply':
-        if (b === undefined) throw new Error('Parameter b is required for multiply operation');
+        if (b === undefined || b === null) throw new Error('Parameter b is required for multiply operation');
         result = a * b;
         break;
       case 'divide':
-        if (b === undefined) throw new Error('Parameter b is required for divide operation');
+        if (b === undefined || b === null) throw new Error('Parameter b is required for divide operation');
         if (b === 0) throw new Error('Cannot divide by zero');
         result = a / b;
         break;
       case 'power':
-        if (b === undefined) throw new Error('Parameter b is required for power operation');
+        if (b === undefined || b === null) throw new Error('Parameter b is required for power operation');
         result = Math.pow(a, b);
         break;
       case 'sqrt':

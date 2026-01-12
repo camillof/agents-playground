@@ -2,8 +2,25 @@ import { HierarchicalState } from '../../shared/types/state.js';
 import { LLMFactory } from '../../shared/config/llm-factory.js';
 import { AgentLogger } from '../../shared/logging/logger.js';
 import { searchTool } from '../../shared/tools/search.js';
+import { ToolMessage } from '@langchain/core/messages';
+import { env } from '../../shared/config/environment.js';
 
 const logger = new AgentLogger('Hierarchical');
+
+/**
+ * Get the appropriate search tool based on the provider
+ * If provider is 'openai', use OpenAI's built-in web search tool
+ * Otherwise, use the local mocked search tool
+ */
+function getSearchTool() {
+  if (env.LLM_PROVIDER === 'openai') {
+    // Use OpenAI's built-in web search tool
+    return { type: 'web_search_preview' as const };
+  } else {
+    // Use local mocked search tool
+    return searchTool;
+  }
+}
 
 /**
  * MANAGER NODE
@@ -134,27 +151,51 @@ export async function researchWorkerNode(state: HierarchicalState): Promise<Part
 
   try {
     const baseLlm = LLMFactory.create();
-    const llm = baseLlm.bindTools ? baseLlm.bindTools([searchTool]) : baseLlm;
+    const searchToolToUse = getSearchTool();
+    const llm = baseLlm.bindTools ? baseLlm.bindTools([searchToolToUse]) : baseLlm;
     const modelName = LLMFactory.getProviderName();
 
-    const prompt = `You are a Research Worker in a hierarchical multi-agent system.
+    const messages = state.messages || [];
+
+    // Add user request if no messages yet
+    if (messages.length === 0) {
+      messages.push({
+        role: 'user',
+        content: `You are a Research Worker in a hierarchical multi-agent system.
 
 Your role: Gather relevant information and facts for the task.
 
 Task: ${state.task}
 
-Provide comprehensive research including key facts, statistics, and relevant information. Use the search tool if needed.`;
+Provide comprehensive research including key facts, statistics, and relevant information. Use the search tool if needed.`
+      });
+    }
 
-    logger.llmCall(prompt, modelName);
-    const response = await llm.invoke(prompt);
-    const research = response.content as string;
-    logger.llmResponse(research);
+    logger.llmCall(messages[messages.length - 1].content as string, modelName);
+    const response = await llm.invoke(messages);
+    logger.llmResponse(response.content as string || 'Tool call requested');
 
+    const newMessages = [...messages, response];
+
+    // Check if tool calls were made
+    if (response.tool_calls && response.tool_calls.length > 0) {
+      logger.thinking(`Requesting ${response.tool_calls.length} tool call(s)`);
+      return {
+        messages: newMessages,
+        pendingToolCalls: true,
+        currentWorker: 'research',
+      };
+    }
+
+    // Final response
+    const research = response.text as string;
     logger.thinking('Research complete, returning to manager...');
     logger.agentComplete('Research Worker', 'Research findings ready');
 
     return {
+      messages: newMessages,
       workerResults: { research },
+      pendingToolCalls: false,
       next: 'manager',
     };
   } catch (error) {
@@ -249,4 +290,108 @@ Create high-quality written content based on the research and analysis provided.
     logger.error('Writing Worker failed', error as Error);
     throw error;
   }
+}
+
+/**
+ * TOOL EXECUTION NODE
+ * Executes tool calls from worker agents
+ */
+export async function toolNode(state: HierarchicalState): Promise<Partial<HierarchicalState>> {
+  const messages = state.messages || [];
+  const lastMessage = messages[messages.length - 1];
+
+  if (!lastMessage || !lastMessage.tool_calls || lastMessage.tool_calls.length === 0) {
+    logger.thinking('No tool calls to execute');
+    return { pendingToolCalls: false };
+  }
+
+  logger.thinking(`Executing ${lastMessage.tool_calls.length} tool call(s)`);
+
+  const toolResults: any[] = [];
+  const searchToolToUse = getSearchTool();
+
+  // Create tool map - handle both OpenAI built-in tools and local tools
+  const toolMap = new Map();
+  if (env.LLM_PROVIDER !== 'openai') {
+    // For non-OpenAI providers, use local search tool
+    toolMap.set(searchTool.name, searchTool);
+  }
+
+  for (const toolCall of lastMessage.tool_calls) {
+    // For OpenAI built-in web search, check if it's a built-in tool
+    // OpenAI handles built-in tools internally via the Responses API
+    // The tool call name might be 'web_search_preview' or similar
+    const isOpenAIBuiltInTool = env.LLM_PROVIDER === 'openai' &&
+      (toolCall.name === 'web_search_preview' || toolCall.name.includes('web_search'));
+
+    if (isOpenAIBuiltInTool) {
+      // OpenAI's built-in web search is executed server-side
+      // Check if tool outputs are already in the response
+      const toolOutputs = (lastMessage as any).additional_kwargs?.tool_outputs;
+      const toolOutput = toolOutputs?.find((output: any) =>
+        output.call_id === toolCall.id || output.type === 'web_search'
+      );
+
+      if (toolOutput) {
+        // Use the tool output from the response
+        logger.thinking('OpenAI built-in web search completed (results from API)');
+        toolResults.push(
+          new ToolMessage({
+            tool_call_id: toolCall.id,
+            content: JSON.stringify(toolOutput),
+          })
+        );
+      } else {
+        // Create a placeholder message to continue the conversation
+        // The search results should be in the response content
+        logger.thinking('OpenAI built-in web search was used (handled by API)');
+        toolResults.push(
+          new ToolMessage({
+            tool_call_id: toolCall.id,
+            content: 'Web search completed. Results are included in the response.',
+          })
+        );
+      }
+      continue;
+    }
+
+    const tool = toolMap.get(toolCall.name);
+
+    if (!tool) {
+      logger.error('Tool not found', new Error(`Tool ${toolCall.name} not found`));
+      toolResults.push(
+        new ToolMessage({
+          tool_call_id: toolCall.id,
+          content: `Error: Tool ${toolCall.name} not found`,
+        })
+      );
+      continue;
+    }
+
+    try {
+      logger.thinking(`Calling tool: ${toolCall.name} with args: ${JSON.stringify(toolCall.args)}`);
+      const result = await tool.func(toolCall.args);
+      logger.thinking(`Tool result: ${result}`);
+
+      toolResults.push(
+        new ToolMessage({
+          tool_call_id: toolCall.id,
+          content: result,
+        })
+      );
+    } catch (error) {
+      logger.error(`Tool ${toolCall.name} failed`, error as Error);
+      toolResults.push(
+        new ToolMessage({
+          tool_call_id: toolCall.id,
+          content: `Error: ${(error as Error).message}`,
+        })
+      );
+    }
+  }
+
+  return {
+    messages: toolResults,
+    pendingToolCalls: false,
+  };
 }
