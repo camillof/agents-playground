@@ -41,6 +41,18 @@ export const RouterStateAnnotation = Annotation.Root({
 
   // Output from the selected specialist agent
   specialistOutput: Annotation<string>(),
+
+  // Messages for LLM conversation with tools
+  messages: Annotation<any[]>({
+    reducer: (current, update) => [...current, ...update],
+    default: () => [],
+  }),
+
+  // Flag to indicate if there are pending tool calls
+  pendingToolCalls: Annotation<boolean>({
+    reducer: (_, update) => update,
+    default: () => false,
+  }),
 });
 
 export type RouterState = typeof RouterStateAnnotation.State;

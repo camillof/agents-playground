@@ -74,16 +74,17 @@ async function main() {
   // Additional prompt for reflection architecture
   let maxIterations = 3;
   if (architecture === 'reflection') {
-    maxIterations = await number({
+    const iterations = await number({
       message: 'Maximum reflection iterations:',
       default: 3,
       validate: (value) => {
-        if (value < 1 || value > 10) {
+        if (value !== undefined && (value < 1 || value > 10)) {
           return 'Please enter a number between 1 and 10';
         }
         return true;
       },
     });
+    maxIterations = iterations ?? 3;
   }
 
   try {
