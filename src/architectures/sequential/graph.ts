@@ -2,6 +2,7 @@ import { StateGraph } from '@langchain/langgraph';
 import { SequentialStateAnnotation, SequentialState } from '../../shared/types/state.js';
 import { analyzerNode, processorNode, synthesizerNode } from './nodes.js';
 import { AgentLogger } from '../../shared/logging/logger.js';
+import { saveMermaidGraph } from '../../shared/logging/graph-drawer.js';
 
 const logger = new AgentLogger('Sequential');
 
@@ -27,8 +28,9 @@ export function createSequentialGraph() {
     .addEdge('processor', 'synthesizer')
     .addEdge('synthesizer', '__end__');
 
-  // Compile the graph
-  return workflow.compile();
+  const compiled = workflow.compile();
+  saveMermaidGraph(compiled, 'sequential').catch(console.error);
+  return compiled;
 }
 
 /**

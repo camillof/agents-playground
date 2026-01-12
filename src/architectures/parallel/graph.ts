@@ -2,6 +2,7 @@ import { StateGraph } from '@langchain/langgraph';
 import { ParallelStateAnnotation, ParallelState } from '../../shared/types/state.js';
 import { agentA, agentB, agentC, aggregatorNode } from './nodes.js';
 import { AgentLogger } from '../../shared/logging/logger.js';
+import { saveMermaidGraph } from '../../shared/logging/graph-drawer.js';
 
 const logger = new AgentLogger('Parallel');
 
@@ -35,7 +36,9 @@ export function createParallelGraph() {
     // Aggregator connects to end
     .addEdge('aggregator', '__end__');
 
-  return workflow.compile();
+  const compiled = workflow.compile();
+  saveMermaidGraph(compiled, 'parallel').catch(console.error);
+  return compiled;
 }
 
 /**

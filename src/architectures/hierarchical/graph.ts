@@ -2,6 +2,7 @@ import { StateGraph, END } from '@langchain/langgraph';
 import { HierarchicalStateAnnotation, HierarchicalState } from '../../shared/types/state.js';
 import { managerNode, researchWorkerNode, analysisWorkerNode, writingWorkerNode } from './nodes.js';
 import { AgentLogger } from '../../shared/logging/logger.js';
+import { saveMermaidGraph } from '../../shared/logging/graph-drawer.js';
 
 const logger = new AgentLogger('Hierarchical');
 
@@ -53,7 +54,9 @@ export function createHierarchicalGraph() {
     .addEdge('analysis', 'manager')
     .addEdge('writing', 'manager');
 
-  return workflow.compile();
+  const compiled = workflow.compile();
+  saveMermaidGraph(compiled, 'hierarchical').catch(console.error);
+  return compiled;
 }
 
 /**

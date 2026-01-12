@@ -2,6 +2,7 @@ import { StateGraph, END } from '@langchain/langgraph';
 import { ReflectionStateAnnotation, ReflectionState } from '../../shared/types/state.js';
 import { generatorNode, criticNode } from './nodes.js';
 import { AgentLogger } from '../../shared/logging/logger.js';
+import { saveMermaidGraph } from '../../shared/logging/graph-drawer.js';
 
 const logger = new AgentLogger('Reflection');
 
@@ -56,7 +57,9 @@ export function createReflectionGraph() {
       }
     );
 
-  return workflow.compile();
+  const compiled = workflow.compile();
+  saveMermaidGraph(compiled, 'reflection').catch(console.error);
+  return compiled;
 }
 
 /**

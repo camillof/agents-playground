@@ -2,6 +2,7 @@ import { StateGraph, END } from '@langchain/langgraph';
 import { RouterStateAnnotation, RouterState } from '../../shared/types/state.js';
 import { routerNode, mathSpecialistNode, textSpecialistNode, codeSpecialistNode, toolNode } from './nodes.js';
 import { AgentLogger } from '../../shared/logging/logger.js';
+import { saveMermaidGraph } from '../../shared/logging/graph-drawer.js';
 
 const logger = new AgentLogger('Router');
 
@@ -87,7 +88,9 @@ export function createRouterGraph() {
       code: 'code',
     });
 
-  return workflow.compile();
+  const compiled = workflow.compile();
+  saveMermaidGraph(compiled, 'router').catch(console.error);
+  return compiled;
 }
 
 /**
