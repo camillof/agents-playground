@@ -19,22 +19,21 @@ export async function generatorNode(state: ReflectionState): Promise<Partial<Ref
     logger.agentStart('Generator', 'Content Revision', state.critique);
   }
 
-  try {
-    const llm = LLMFactory.create();
-    const modelName = LLMFactory.getProviderName();
+  const llm = LLMFactory.create();
+  const modelName = LLMFactory.getProviderName();
 
-    let prompt: string;
+  let prompt: string;
 
-    if (isFirstIteration) {
-      prompt = `You are a Generator agent in a reflection-based multi-agent system.
+  if (isFirstIteration) {
+    prompt = `You are a Generator agent in a reflection-based multi-agent system.
 
 Your role: Create initial content for the following task.
 
 Task: ${state.task}
 
 Create comprehensive, well-structured content. This is your first draft, so be thorough but know that it will be reviewed and potentially revised.`;
-    } else {
-      prompt = `You are a Generator agent in a reflection-based multi-agent system.
+  } else {
+    prompt = `You are a Generator agent in a reflection-based multi-agent system.
 
 Your role: REVISE your previous work based on critique.
 
@@ -47,24 +46,20 @@ Critique/Feedback:
 ${state.critique}
 
 Create an improved version that addresses the critique. Focus on the specific issues raised while maintaining what was good.`;
-    }
-
-    logger.llmCall(prompt, modelName);
-    const response = await llm.invoke(prompt);
-    const draft = response.content as string;
-    logger.llmResponse(draft);
-
-    logger.thinking(isRevision ? 'Revision complete, sending to critic...' : 'Initial draft complete, sending to critic...');
-    logger.agentComplete('Generator', isRevision ? 'Revised draft created' : 'Initial draft created');
-
-    return {
-      draft,
-      iteration: state.iteration + 1,
-    };
-  } catch (error) {
-    logger.error('Generator failed', error as Error);
-    throw error;
   }
+
+  logger.llmCall(prompt, modelName);
+  const response = await llm.invoke(prompt);
+  const draft = response.content as string;
+  logger.llmResponse(draft);
+
+  logger.thinking(isRevision ? 'Revision complete, sending to critic...' : 'Initial draft complete, sending to critic...');
+  logger.agentComplete('Generator', isRevision ? 'Revised draft created' : 'Initial draft created');
+
+  return {
+    draft,
+    iteration: state.iteration + 1,
+  };
 }
 
 /**
@@ -74,11 +69,10 @@ Create an improved version that addresses the critique. Focus on the specific is
 export async function criticNode(state: ReflectionState): Promise<Partial<ReflectionState>> {
   logger.agentStart('Critic', 'Quality Review', state.draft);
 
-  try {
-    const llm = LLMFactory.create();
-    const modelName = LLMFactory.getProviderName();
+  const llm = LLMFactory.create();
+  const modelName = LLMFactory.getProviderName();
 
-    const prompt = `You are a Critic agent in a reflection-based multi-agent system.
+  const prompt = `You are a Critic agent in a reflection-based multi-agent system.
 
 Your role: Review the content and provide constructive feedback.
 
@@ -95,33 +89,29 @@ Analyze the draft and provide:
 
 Be constructive but honest. If the draft is excellent and ready, say so clearly.`;
 
-    logger.llmCall(prompt, modelName);
-    const response = await llm.invoke(prompt);
-    const critique = response.content as string;
-    logger.llmResponse(critique);
+  logger.llmCall(prompt, modelName);
+  const response = await llm.invoke(prompt);
+  const critique = response.content as string;
+  logger.llmResponse(critique);
 
-    // Simple heuristic to determine if output is acceptable
-    // In a real system, this could be more sophisticated
-    const isAcceptable =
-      critique.toLowerCase().includes('excellent') ||
-      critique.toLowerCase().includes('ready') ||
-      critique.toLowerCase().includes('high quality') ||
-      state.iteration >= state.maxIterations;
+  // Simple heuristic to determine if output is acceptable
+  // In a real system, this could be more sophisticated
+  const isAcceptable =
+    critique.toLowerCase().includes('excellent') ||
+    critique.toLowerCase().includes('ready') ||
+    critique.toLowerCase().includes('high quality') ||
+    state.iteration >= state.maxIterations;
 
-    if (isAcceptable) {
-      logger.thinking('Quality acceptable or max iterations reached');
-    } else {
-      logger.thinking('Needs improvement, sending back to generator...');
-    }
-
-    logger.agentComplete('Critic', isAcceptable ? 'Accepted' : 'Needs revision');
-
-    return {
-      critique,
-      isAcceptable,
-    };
-  } catch (error) {
-    logger.error('Critic failed', error as Error);
-    throw error;
+  if (isAcceptable) {
+    logger.thinking('Quality acceptable or max iterations reached');
+  } else {
+    logger.thinking('Needs improvement, sending back to generator...');
   }
+
+  logger.agentComplete('Critic', isAcceptable ? 'Accepted' : 'Needs revision');
+
+  return {
+    critique,
+    isAcceptable,
+  };
 }

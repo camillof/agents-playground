@@ -15,11 +15,10 @@ const logger = new AgentLogger('Router');
 export async function routerNode(state: RouterState): Promise<Partial<RouterState>> {
   logger.agentStart('Router', 'Task Classification', state.input);
 
-  try {
-    const llm = LLMFactory.create();
-    const modelName = LLMFactory.getProviderName();
+  const llm = LLMFactory.create();
+  const modelName = LLMFactory.getProviderName();
 
-    const prompt = `You are a Router agent in a multi-agent system.
+  const prompt = `You are a Router agent in a multi-agent system.
 
 Your role: Analyze the user's request and classify it into ONE of these categories:
 - "math" - for mathematical calculations, equations, or numerical problems
@@ -31,35 +30,31 @@ User Request: ${state.input}
 Respond with ONLY the category name (math, text, or code) and a brief one-sentence reason.
 Format: CATEGORY: reason`;
 
-    logger.llmCall(prompt, modelName);
-    const response = await llm.invoke(prompt);
-    const responseText = response.content as string;
-    logger.llmResponse(responseText);
+  logger.llmCall(prompt, modelName);
+  const response = await llm.invoke(prompt);
+  const responseText = response.content as string;
+  logger.llmResponse(responseText);
 
-    // Parse the response
-    const lines = responseText.toLowerCase().split(':');
-    let decision = 'text'; // default
-    let reasoning = responseText;
+  // Parse the response
+  const lines = responseText.toLowerCase().split(':');
+  let decision = 'text'; // default
+  let reasoning = responseText;
 
-    if (lines.length >= 2) {
-      const category = lines[0].trim();
-      if (category.includes('math')) decision = 'math';
-      else if (category.includes('code')) decision = 'code';
-      else if (category.includes('text')) decision = 'text';
-      reasoning = lines.slice(1).join(':').trim();
-    }
-
-    logger.routerDecision(decision, reasoning);
-    logger.agentComplete('Router', decision);
-
-    return {
-      routerDecision: decision,
-      routerReasoning: reasoning,
-    };
-  } catch (error) {
-    logger.error('Router failed', error as Error);
-    throw error;
+  if (lines.length >= 2) {
+    const category = lines[0].trim();
+    if (category.includes('math')) decision = 'math';
+    else if (category.includes('code')) decision = 'code';
+    else if (category.includes('text')) decision = 'text';
+    reasoning = lines.slice(1).join(':').trim();
   }
+
+  logger.routerDecision(decision, reasoning);
+  logger.agentComplete('Router', decision);
+
+  return {
+    routerDecision: decision,
+    routerReasoning: reasoning,
+  };
 }
 
 /**
@@ -69,18 +64,17 @@ Format: CATEGORY: reason`;
 export async function mathSpecialistNode(state: RouterState): Promise<Partial<RouterState>> {
   logger.agentStart('Math Specialist', 'Mathematical Processing', state.input);
 
-  try {
-    const baseLlm = LLMFactory.create();
-    const llm = baseLlm.bindTools ? baseLlm.bindTools([calculatorTool]) : baseLlm;
-    const modelName = LLMFactory.getProviderName();
+  const baseLlm = LLMFactory.create();
+  const llm = baseLlm.bindTools ? baseLlm.bindTools([calculatorTool]) : baseLlm;
+  const modelName = LLMFactory.getProviderName();
 
-    const messages = state.messages || [];
-    
-    // Add user request if no messages yet
-    if (messages.length === 0) {
-      messages.push({
-        role: 'user',
-        content: `You are a Math Specialist agent.
+  const messages = state.messages || [];
+  
+  // Add user request if no messages yet
+  if (messages.length === 0) {
+    messages.push({
+      role: 'user',
+      content: `You are a Math Specialist agent.
 
 Your role: Solve mathematical problems and provide clear explanations.
 
@@ -88,38 +82,34 @@ User Request: ${state.input}
 
 You have access to a calculator tool for computations. Use it as much as possible.
 Provide a clear, step-by-step solution with explanations.`
-      });
-    }
+    });
+  }
 
-    logger.llmCall(messages[messages.length - 1].content as string, modelName);
-    const response = await llm.invoke(messages);
-    logger.llmResponse(response.content as string || 'Tool call requested');
+  logger.llmCall(messages[messages.length - 1].content as string, modelName);
+  const response = await llm.invoke(messages);
+  logger.llmResponse(response.content as string || 'Tool call requested');
 
-    const newMessages = [...messages, response];
+  const newMessages = [...messages, response];
 
-    // Check if tool calls were made
-    if (response.tool_calls && response.tool_calls.length > 0) {
-      logger.thinking(`Requesting ${response.tool_calls.length} tool call(s)`);
-      return {
-        messages: newMessages,
-        pendingToolCalls: true,
-      };
-    }
-
-    // Final response
-    const output = response.content as string;
-    logger.thinking('Mathematical analysis complete');
-    logger.agentComplete('Math Specialist', output);
-
+  // Check if tool calls were made
+  if (response.tool_calls && response.tool_calls.length > 0) {
+    logger.thinking(`Requesting ${response.tool_calls.length} tool call(s)`);
     return {
       messages: newMessages,
-      specialistOutput: output,
-      pendingToolCalls: false,
+      pendingToolCalls: true,
     };
-  } catch (error) {
-    logger.error('Math Specialist failed', error as Error);
-    throw error;
   }
+
+  // Final response
+  const output = response.content as string;
+  logger.thinking('Mathematical analysis complete');
+  logger.agentComplete('Math Specialist', output);
+
+  return {
+    messages: newMessages,
+    specialistOutput: output,
+    pendingToolCalls: false,
+  };
 }
 
 /**
@@ -129,18 +119,17 @@ Provide a clear, step-by-step solution with explanations.`
 export async function textSpecialistNode(state: RouterState): Promise<Partial<RouterState>> {
   logger.agentStart('Text Specialist', 'Content Generation', state.input);
 
-  try {
-    const baseLlm = LLMFactory.create();
-    const llm = baseLlm.bindTools ? baseLlm.bindTools([searchTool]) : baseLlm;
-    const modelName = LLMFactory.getProviderName();
+  const baseLlm = LLMFactory.create();
+  const llm = baseLlm.bindTools ? baseLlm.bindTools([searchTool]) : baseLlm;
+  const modelName = LLMFactory.getProviderName();
 
-    const messages = state.messages || [];
-    
-    // Add user request if no messages yet
-    if (messages.length === 0) {
-      messages.push({
-        role: 'user',
-        content: `You are a Text Specialist agent.
+  const messages = state.messages || [];
+  
+  // Add user request if no messages yet
+  if (messages.length === 0) {
+    messages.push({
+      role: 'user',
+      content: `You are a Text Specialist agent.
 
 Your role: Create high-quality written content based on user requests.
 
@@ -148,38 +137,34 @@ User Request: ${state.input}
 
 You have access to a search tool for research. Use it if you need information.
 Provide well-structured, comprehensive, and engaging content.`
-      });
-    }
+    });
+  }
 
-    logger.llmCall(messages[messages.length - 1].content as string, modelName);
-    const response = await llm.invoke(messages);
-    logger.llmResponse(response.content as string || 'Tool call requested');
+  logger.llmCall(messages[messages.length - 1].content as string, modelName);
+  const response = await llm.invoke(messages);
+  logger.llmResponse(response.content as string || 'Tool call requested');
 
-    const newMessages = [...messages, response];
+  const newMessages = [...messages, response];
 
-    // Check if tool calls were made
-    if (response.tool_calls && response.tool_calls.length > 0) {
-      logger.thinking(`Requesting ${response.tool_calls.length} tool call(s)`);
-      return {
-        messages: newMessages,
-        pendingToolCalls: true,
-      };
-    }
-
-    // Final response
-    const output = response.content as string;
-    logger.thinking('Content generation complete');
-    logger.agentComplete('Text Specialist', output);
-
+  // Check if tool calls were made
+  if (response.tool_calls && response.tool_calls.length > 0) {
+    logger.thinking(`Requesting ${response.tool_calls.length} tool call(s)`);
     return {
       messages: newMessages,
-      specialistOutput: output,
-      pendingToolCalls: false,
+      pendingToolCalls: true,
     };
-  } catch (error) {
-    logger.error('Text Specialist failed', error as Error);
-    throw error;
   }
+
+  // Final response
+  const output = response.content as string;
+  logger.thinking('Content generation complete');
+  logger.agentComplete('Text Specialist', output);
+
+  return {
+    messages: newMessages,
+    specialistOutput: output,
+    pendingToolCalls: false,
+  };
 }
 
 /**
@@ -189,11 +174,10 @@ Provide well-structured, comprehensive, and engaging content.`
 export async function codeSpecialistNode(state: RouterState): Promise<Partial<RouterState>> {
   logger.agentStart('Code Specialist', 'Code Implementation', state.input);
 
-  try {
-    const llm = LLMFactory.create();
-    const modelName = LLMFactory.getProviderName();
+  const llm = LLMFactory.create();
+  const modelName = LLMFactory.getProviderName();
 
-    const prompt = `You are a Code Specialist agent.
+  const prompt = `You are a Code Specialist agent.
 
 Your role: Write clean, well-documented code with explanations.
 
@@ -205,21 +189,17 @@ Provide:
 3. Usage examples
 4. Best practices and considerations`;
 
-    logger.llmCall(prompt, modelName);
-    const response = await llm.invoke(prompt);
-    const output = response.content as string;
-    logger.llmResponse(output);
+  logger.llmCall(prompt, modelName);
+  const response = await llm.invoke(prompt);
+  const output = response.content as string;
+  logger.llmResponse(output);
 
-    logger.thinking('Code implementation complete');
-    logger.agentComplete('Code Specialist', output);
+  logger.thinking('Code implementation complete');
+  logger.agentComplete('Code Specialist', output);
 
-    return {
-      specialistOutput: output,
-    };
-  } catch (error) {
-    logger.error('Code Specialist failed', error as Error);
-    throw error;
-  }
+  return {
+    specialistOutput: output,
+  };
 }
 
 /**
@@ -255,26 +235,16 @@ export async function toolNode(state: RouterState): Promise<Partial<RouterState>
       continue;
     }
 
-    try {
-      logger.thinking(`Calling tool: ${toolCall.name} with args: ${JSON.stringify(toolCall.args)}`);
-      const result = await tool.func(toolCall.args);
-      logger.thinking(`Tool result: ${result}`);
-      
-      toolResults.push(
-        new ToolMessage({
-          tool_call_id: toolCall.id,
-          content: result,
-        })
-      );
-    } catch (error) {
-      logger.error(`Tool ${toolCall.name} failed`, error as Error);
-      toolResults.push(
-        new ToolMessage({
-          tool_call_id: toolCall.id,
-          content: `Error: ${(error as Error).message}`,
-        })
-      );
-    }
+    logger.thinking(`Calling tool: ${toolCall.name} with args: ${JSON.stringify(toolCall.args)}`);
+    const result = await tool.func(toolCall.args);
+    logger.thinking(`Tool result: ${result}`);
+    
+    toolResults.push(
+      new ToolMessage({
+        tool_call_id: toolCall.id,
+        content: result,
+      })
+    );
   }
 
   return {
