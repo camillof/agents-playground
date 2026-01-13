@@ -1,3 +1,5 @@
+import Mustache from 'mustache';
+import { loadPrompt } from '../../shared/utils/prompt.js';
 import { ReflectionState } from '../../shared/types/state.js';
 import { LLMFactory } from '../../shared/config/llm-factory.js';
 import { AgentLogger } from '../../shared/logging/logger.js';
@@ -25,27 +27,15 @@ export async function generatorNode(state: ReflectionState): Promise<Partial<Ref
   let prompt: string;
 
   if (isFirstIteration) {
-    prompt = `You are a Generator agent in a reflection-based multi-agent system.
-
-Your role: Create initial content for the following task.
-
-Task: ${state.task}
-
-Create comprehensive, well-structured content. This is your first draft, so be thorough but know that it will be reviewed and potentially revised.`;
+    const promptTemplate = loadPrompt('src/architectures/reflection/prompts/generator-initial.mustache');
+    prompt = Mustache.render(promptTemplate, { task: state.task });
   } else {
-    prompt = `You are a Generator agent in a reflection-based multi-agent system.
-
-Your role: REVISE your previous work based on critique.
-
-Original Task: ${state.task}
-
-Previous Draft:
-${state.draft}
-
-Critique/Feedback:
-${state.critique}
-
-Create an improved version that addresses the critique. Focus on the specific issues raised while maintaining what was good.`;
+    const promptTemplate = loadPrompt('src/architectures/reflection/prompts/generator-revise.mustache');
+    prompt = Mustache.render(promptTemplate, {
+      task: state.task,
+      draft: state.draft,
+      critique: state.critique
+    });
   }
 
   logger.llmCall(prompt, modelName);
@@ -72,22 +62,12 @@ export async function criticNode(state: ReflectionState): Promise<Partial<Reflec
   const llm = LLMFactory.create();
   const modelName = LLMFactory.getProviderName();
 
-  const prompt = `You are a Critic agent in a reflection-based multi-agent system.
-
-Your role: Review the content and provide constructive feedback.
-
-Original Task: ${state.task}
-
-Current Draft (Iteration ${state.iteration}):
-${state.draft}
-
-Analyze the draft and provide:
-1. What's working well
-2. Areas that need improvement
-3. Specific suggestions for enhancement
-4. Overall quality assessment
-
-Be constructive but honest. If the draft is excellent and ready, say so clearly.`;
+  const promptTemplate = loadPrompt('src/architectures/reflection/prompts/critic.mustache');
+  const prompt = Mustache.render(promptTemplate, {
+    task: state.task,
+    iteration: state.iteration,
+    draft: state.draft
+  });
 
   logger.llmCall(prompt, modelName);
   const response = await llm.invoke(prompt);

@@ -1,3 +1,5 @@
+import Mustache from 'mustache';
+import { loadPrompt } from '../../shared/utils/prompt.js';
 import { ToolMessage } from '@langchain/core/messages';
 
 import { env } from '../../shared/config/environment.js';
@@ -31,18 +33,8 @@ async function managerPlan(state: HierarchicalState): Promise<Partial<Hierarchic
   const llm = LLMFactory.create();
   const modelName = LLMFactory.getProviderName();
 
-  const prompt = `You are a Manager agent in a hierarchical multi-agent system.
-
-Your role: Analyze the task and create a delegation plan.
-
-Task: ${state.task}
-
-Available workers:
-- Research Worker: Gathers information and facts
-- Analysis Worker: Analyzes and structures information
-- Writing Worker: Creates polished written content
-
-Create a plan that specifies which worker should handle which aspect of the task. Respond with ONLY the name of the FIRST worker to use: "research", "analysis", or "writing".`;
+  const promptTemplate = loadPrompt('src/architectures/hierarchical/prompts/manager-plan.mustache');
+  const prompt = Mustache.render(promptTemplate, { task: state.task });
 
   logger.llmCall(prompt, modelName);
   const response = await llm.invoke(prompt);
@@ -95,14 +87,11 @@ async function managerReview(state: HierarchicalState): Promise<Partial<Hierarch
     .map(([worker, result]) => `${worker.toUpperCase()}: ${result}`)
     .join('\n\n');
 
-  const prompt = `You are a Manager agent reviewing worker outputs.
-
-Original Task: ${state.task}
-
-Worker Results:
-${workerResultsText}
-
-Synthesize these worker outputs into a comprehensive, polished final result that fully addresses the original task.`;
+  const promptTemplate = loadPrompt('src/architectures/hierarchical/prompts/manager-review.mustache');
+  const prompt = Mustache.render(promptTemplate, {
+    task: state.task,
+    workerResultsText
+  });
 
   logger.llmCall(prompt, modelName);
   const response = await llm.invoke(prompt);
@@ -143,15 +132,12 @@ export async function researchWorkerNode(state: HierarchicalState): Promise<Part
   const messages = state.messages || [];
 
   if (messages.length === 0) {
+    const promptTemplate = loadPrompt('src/architectures/hierarchical/prompts/research-worker.mustache');
+    const content = Mustache.render(promptTemplate, { task: state.task });
+    
     messages.push({
       role: 'user',
-      content: `You are a Research Worker in a hierarchical multi-agent system.
-
-Your role: Gather relevant information and facts for the task.
-
-Task: ${state.task}
-
-Provide comprehensive research including key facts, statistics, and relevant information. Use the search tool if needed.`,
+      content,
     });
   }
 
@@ -194,16 +180,11 @@ export async function analysisWorkerNode(state: HierarchicalState): Promise<Part
 
   const researchData = state.workerResults.research || 'No research data available yet';
 
-  const prompt = `You are an Analysis Worker in a hierarchical multi-agent system.
-
-Your role: Analyze information and create a structured approach.
-
-Task: ${state.task}
-
-Available Research:
-${researchData}
-
-Provide structured analysis including key insights, patterns, and organization.`;
+  const promptTemplate = loadPrompt('src/architectures/hierarchical/prompts/analysis-worker.mustache');
+  const prompt = Mustache.render(promptTemplate, {
+    task: state.task,
+    researchData
+  });
 
   logger.llmCall(prompt, modelName);
   const response = await llm.invoke(prompt);
@@ -232,19 +213,12 @@ export async function writingWorkerNode(state: HierarchicalState): Promise<Parti
   const researchData = state.workerResults.research || '';
   const analysisData = state.workerResults.analysis || '';
 
-  const prompt = `You are a Writing Worker in a hierarchical multi-agent system.
-
-Your role: Create polished, well-written content.
-
-Task: ${state.task}
-
-Available Research:
-${researchData}
-
-Available Analysis:
-${analysisData}
-
-Create high-quality written content based on the research and analysis provided.`;
+  const promptTemplate = loadPrompt('src/architectures/hierarchical/prompts/writing-worker.mustache');
+  const prompt = Mustache.render(promptTemplate, {
+    task: state.task,
+    researchData,
+    analysisData
+  });
 
   logger.llmCall(prompt, modelName);
   const response = await llm.invoke(prompt);

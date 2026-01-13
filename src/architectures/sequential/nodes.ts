@@ -1,3 +1,5 @@
+import Mustache from 'mustache';
+import { loadPrompt } from '../../shared/utils/prompt.js';
 import { SequentialState } from '../../shared/types/state.js';
 import { LLMFactory } from '../../shared/config/llm-factory.js';
 import { AgentLogger } from '../../shared/logging/logger.js';
@@ -14,19 +16,8 @@ export async function analyzerNode(state: SequentialState): Promise<Partial<Sequ
   const llm = LLMFactory.create();
   const modelName = LLMFactory.getProviderName();
 
-  const prompt = `You are an Analyzer agent in a sequential multi-agent system.
-
-Your role: Analyze the user's request and break it down into a structured plan.
-
-User Request: ${state.input}
-
-Provide a structured analysis including:
-1. Main objective
-2. Key components needed
-3. Suggested approach
-4. Important considerations
-
-Keep your analysis concise but thorough.`;
+  const promptTemplate = loadPrompt('src/architectures/sequential/prompts/analyzer.mustache');
+  const prompt = Mustache.render(promptTemplate, { input: state.input });
 
   logger.llmCall(prompt, modelName);
   const response = await llm.invoke(prompt);
@@ -52,16 +43,11 @@ export async function processorNode(state: SequentialState): Promise<Partial<Seq
   const llm = LLMFactory.create();
   const modelName = LLMFactory.getProviderName();
 
-  const prompt = `You are a Processor agent in a sequential multi-agent system.
-
-Your role: Take the analysis from the previous agent and develop detailed content based on it.
-
-Original Request: ${state.input}
-
-Previous Analysis:
-${previousResult}
-
-Based on this analysis, create detailed content that addresses the main objective. Be specific and thorough.`;
+  const promptTemplate = loadPrompt('src/architectures/sequential/prompts/processor.mustache');
+  const prompt = Mustache.render(promptTemplate, {
+    input: state.input,
+    previousResult
+  });
 
   logger.llmCall(prompt, modelName);
   const response = await llm.invoke(prompt);
@@ -87,16 +73,11 @@ export async function synthesizerNode(state: SequentialState): Promise<Partial<S
   const llm = LLMFactory.create();
   const modelName = LLMFactory.getProviderName();
 
-  const prompt = `You are a Synthesizer agent in a sequential multi-agent system.
-
-Your role: Take all previous agent outputs and create a polished, final response.
-
-Original Request: ${state.input}
-
-All Previous Agent Outputs:
-${allResults}
-
-Synthesize this into a comprehensive, well-structured final output that fully addresses the original request. Make it clear, complete, and ready to present to the user.`;
+  const promptTemplate = loadPrompt('src/architectures/sequential/prompts/synthesizer.mustache');
+  const prompt = Mustache.render(promptTemplate, {
+    input: state.input,
+    allResults
+  });
 
   logger.llmCall(prompt, modelName);
   const response = await llm.invoke(prompt);

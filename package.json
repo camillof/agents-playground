@@ -40,6 +40,7 @@
     "zod": "^3.23.8"
   },
   "devDependencies": {
+    "@types/mustache": "^4.2.6",
     "@types/node": "^25.0.6",
     "tsx": "^4.21.0",
     "typescript": "^5.9.3"

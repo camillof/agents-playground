@@ -1,3 +1,5 @@
+import Mustache from 'mustache';
+import { loadPrompt } from '../../shared/utils/prompt.js';
 import { ParallelState } from '../../shared/types/state.js';
 import { LLMFactory } from '../../shared/config/llm-factory.js';
 import { AgentLogger } from '../../shared/logging/logger.js';
@@ -14,17 +16,8 @@ export async function agentA(state: ParallelState): Promise<Partial<ParallelStat
   const llm = LLMFactory.create();
   const modelName = LLMFactory.getProviderName();
 
-  const prompt = `You are Agent A in a parallel multi-agent system working on: "${state.input}"
-
-Your specific role: Create an engaging INTRODUCTION section only.
-
-Requirements:
-- Hook the reader
-- Provide context
-- Set up what's to come
-- Keep it concise (2-3 paragraphs)
-
-Write ONLY the introduction section.`;
+  const promptTemplate = loadPrompt('src/architectures/parallel/prompts/agent-a-intro.mustache');
+  const prompt = Mustache.render(promptTemplate, { input: state.input });
 
   logger.llmCall(prompt, modelName);
   const response = await llm.invoke(prompt);
@@ -49,17 +42,8 @@ export async function agentB(state: ParallelState): Promise<Partial<ParallelStat
   const llm = LLMFactory.create();
   const modelName = LLMFactory.getProviderName();
 
-  const prompt = `You are Agent B in a parallel multi-agent system working on: "${state.input}"
-
-Your specific role: Create the MAIN CONTENT/BODY section only.
-
-Requirements:
-- Provide detailed information
-- Include examples where appropriate
-- Cover key points thoroughly
-- Be comprehensive but organized
-
-Write ONLY the main content section (without introduction or conclusion).`;
+  const promptTemplate = loadPrompt('src/architectures/parallel/prompts/agent-b-main.mustache');
+  const prompt = Mustache.render(promptTemplate, { input: state.input });
 
   logger.llmCall(prompt, modelName);
   const response = await llm.invoke(prompt);
@@ -84,17 +68,8 @@ export async function agentC(state: ParallelState): Promise<Partial<ParallelStat
   const llm = LLMFactory.create();
   const modelName = LLMFactory.getProviderName();
 
-  const prompt = `You are Agent C in a parallel multi-agent system working on: "${state.input}"
-
-Your specific role: Create a strong CONCLUSION section only.
-
-Requirements:
-- Summarize key points
-- Provide final thoughts
-- Include call-to-action or next steps
-- Leave lasting impression
-
-Write ONLY the conclusion section.`;
+  const promptTemplate = loadPrompt('src/architectures/parallel/prompts/agent-c-conclusion.mustache');
+  const prompt = Mustache.render(promptTemplate, { input: state.input });
 
   logger.llmCall(prompt, modelName);
   const response = await llm.invoke(prompt);
@@ -124,22 +99,13 @@ export async function aggregatorNode(state: ParallelState): Promise<Partial<Para
   const mainContent = state.parallelResults.agentB || '';
   const conclusion = state.parallelResults.agentC || '';
 
-  const prompt = `You are an Aggregator agent in a parallel multi-agent system.
-
-Original task: ${state.input}
-
-You have received three sections created in parallel:
-
-INTRODUCTION:
-${introduction}
-
-MAIN CONTENT:
-${mainContent}
-
-CONCLUSION:
-${conclusion}
-
-Your role: Combine these sections into a cohesive, well-flowing final output. Ensure smooth transitions between sections and overall coherence. Make minor adjustments for flow but preserve the content.`;
+  const promptTemplate = loadPrompt('src/architectures/parallel/prompts/aggregator.mustache');
+  const prompt = Mustache.render(promptTemplate, {
+    input: state.input,
+    introduction,
+    mainContent,
+    conclusion
+  });
 
   logger.llmCall(prompt, modelName);
   const response = await llm.invoke(prompt);

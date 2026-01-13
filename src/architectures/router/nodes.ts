@@ -1,3 +1,5 @@
+import Mustache from 'mustache';
+import { loadPrompt } from '../../shared/utils/prompt.js';
 import { RouterState } from '../../shared/types/state.js';
 import { LLMFactory } from '../../shared/config/llm-factory.js';
 import { AgentLogger } from '../../shared/logging/logger.js';
@@ -18,17 +20,8 @@ export async function routerNode(state: RouterState): Promise<Partial<RouterStat
   const llm = LLMFactory.create();
   const modelName = LLMFactory.getProviderName();
 
-  const prompt = `You are a Router agent in a multi-agent system.
-
-Your role: Analyze the user's request and classify it into ONE of these categories:
-- "math" - for mathematical calculations, equations, or numerical problems
-- "text" - for writing, content generation, or text-based tasks
-- "code" - for programming, code examples, or technical implementation
-
-User Request: ${state.input}
-
-Respond with ONLY the category name (math, text, or code) and a brief one-sentence reason.
-Format: CATEGORY: reason`;
+  const promptTemplate = loadPrompt('src/architectures/router/prompts/router-classify.mustache');
+  const prompt = Mustache.render(promptTemplate, { input: state.input });
 
   logger.llmCall(prompt, modelName);
   const response = await llm.invoke(prompt);
@@ -72,16 +65,12 @@ export async function mathSpecialistNode(state: RouterState): Promise<Partial<Ro
   
   // Add user request if no messages yet
   if (messages.length === 0) {
+    const promptTemplate = loadPrompt('src/architectures/router/prompts/math-specialist.mustache');
+    const content = Mustache.render(promptTemplate, { input: state.input });
+    
     messages.push({
       role: 'user',
-      content: `You are a Math Specialist agent.
-
-Your role: Solve mathematical problems and provide clear explanations.
-
-User Request: ${state.input}
-
-You have access to a calculator tool for computations. Use it as much as possible.
-Provide a clear, step-by-step solution with explanations.`
+      content,
     });
   }
 
@@ -127,16 +116,12 @@ export async function textSpecialistNode(state: RouterState): Promise<Partial<Ro
   
   // Add user request if no messages yet
   if (messages.length === 0) {
+    const promptTemplate = loadPrompt('src/architectures/router/prompts/text-specialist.mustache');
+    const content = Mustache.render(promptTemplate, { input: state.input });
+    
     messages.push({
       role: 'user',
-      content: `You are a Text Specialist agent.
-
-Your role: Create high-quality written content based on user requests.
-
-User Request: ${state.input}
-
-You have access to a search tool for research. Use it if you need information.
-Provide well-structured, comprehensive, and engaging content.`
+      content,
     });
   }
 
@@ -177,17 +162,8 @@ export async function codeSpecialistNode(state: RouterState): Promise<Partial<Ro
   const llm = LLMFactory.create();
   const modelName = LLMFactory.getProviderName();
 
-  const prompt = `You are a Code Specialist agent.
-
-Your role: Write clean, well-documented code with explanations.
-
-User Request: ${state.input}
-
-Provide:
-1. Clear code implementation
-2. Inline comments explaining key parts
-3. Usage examples
-4. Best practices and considerations`;
+  const promptTemplate = loadPrompt('src/architectures/router/prompts/code-specialist.mustache');
+  const prompt = Mustache.render(promptTemplate, { input: state.input });
 
   logger.llmCall(prompt, modelName);
   const response = await llm.invoke(prompt);
