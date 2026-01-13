@@ -55,7 +55,7 @@ export class AgentLogger {
    */
   private formatData(data: any, maxLength: number = 150): string {
     if (typeof data === 'string') {
-      return data.length > maxLength ? data.substring(0, maxLength) + '...' : data;
+      return data.length > maxLength && maxLength > 0 ? data.substring(0, maxLength) + '...' : data;
     }
 
     if (typeof data === 'object' && data !== null) {
@@ -66,11 +66,7 @@ export class AgentLogger {
       const formatted = entries.map(([key, value]) => {
         let valueStr: string;
         if (typeof value === 'string') {
-          // Truncate long strings
-          valueStr = value.length > maxLength ? value.substring(0, maxLength) + '...' : value;
-          // Show first line only for multi-line strings
-          const firstLine = valueStr.split('\n')[0];
-          valueStr = firstLine.length < valueStr.length ? firstLine + '...' : firstLine;
+          valueStr = value.length > maxLength && maxLength > 0 ? value.substring(0, maxLength) + '...' : value;
         } else if (typeof value === 'object') {
           valueStr = Array.isArray(value) ? `[Array: ${value.length} items]` : '[Object]';
         } else {
@@ -91,7 +87,7 @@ export class AgentLogger {
   agentStart(name: string, role: string, input: any) {
     if (!this.shouldLog('normal')) return;
 
-    const formattedInput = this.formatData(input);
+    const formattedInput = this.formatData(input, 0);
 
     console.log(
       '\n' +
@@ -116,9 +112,8 @@ export class AgentLogger {
    */
   llmCall(prompt: string, model: string = 'LLM') {
     if (!this.shouldLog('verbose')) return;
-    const truncatedPrompt = prompt.length > 100 ? prompt.substring(0, 100) + '...' : prompt;
     console.log(chalk.yellow(`${this.indent()}🧠 LLM Call (${model})`));
-    console.log(chalk.gray(`${this.indent()}   Prompt: ${truncatedPrompt}`));
+    console.log(chalk.gray(`${this.indent()}   Prompt: ${prompt}`));
 
     this.spinner = ora({
       text: chalk.gray('Waiting for LLM response...'),
@@ -137,8 +132,7 @@ export class AgentLogger {
 
     if (!this.shouldLog('verbose')) return;
 
-    const truncatedResponse = response.length > 200 ? response.substring(0, 200) + '...' : response;
-    console.log(chalk.cyan(`${this.indent()}   Response: ${truncatedResponse}`));
+    console.log(chalk.cyan(`${this.indent()}   Response: ${response}`));
   }
 
   /**
