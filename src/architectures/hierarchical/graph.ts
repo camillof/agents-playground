@@ -118,17 +118,3 @@ export async function runHierarchical(input: string) {
     throw error;
   }
 }
-
-// If run directly, execute with example task
-if (import.meta.url === `file://${process.argv[1]}`) {
-  const exampleTask = 'Write a comprehensive blog post about the benefits of TypeScript, including code examples and real-world use cases.';
-
-  runHierarchical(exampleTask)
-    .then(() => {
-      process.exit(0);
-    })
-    .catch((error) => {
-      console.error('Failed to run hierarchical architecture:', error);
-      process.exit(1);
-    });
-}

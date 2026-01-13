@@ -22,12 +22,12 @@ function routeToSpecialist(state: RouterState): string {
  */
 function shouldCallTool(state: RouterState): string {
   const hasPendingTools = state.pendingToolCalls === true;
-  
+
   if (hasPendingTools) {
     logger.transition('specialist', 'tools', 'Tool calls requested');
     return 'tools';
   }
-  
+
   logger.transition('specialist', 'end', 'No tool calls, proceeding to end');
   return 'end';
 }
@@ -49,7 +49,7 @@ export function createRouterGraph() {
     .addNode('math', mathSpecialistNode)
     .addNode('text', textSpecialistNode)
     .addNode('code', codeSpecialistNode)
-    
+
     // Add tool execution node
     .addNode('tools', toolNode)
 
@@ -80,7 +80,7 @@ export function createRouterGraph() {
       tools: 'tools',
       end: '__end__',
     })
-    
+
     // After tools are executed, loop back to the specialist
     .addConditionalEdges('tools', (state) => state.routerDecision, {
       math: 'math',
@@ -122,18 +122,4 @@ export async function runRouter(input: string) {
     logger.error('Router architecture failed', error as Error);
     throw error;
   }
-}
-
-// If run directly, execute with example task
-if (import.meta.url === `file://${process.argv[1]}`) {
-  const exampleTask = 'Write a comprehensive blog post about the benefits of TypeScript, including code examples and real-world use cases.';
-
-  runRouter(exampleTask)
-    .then(() => {
-      process.exit(0);
-    })
-    .catch((error) => {
-      console.error('Failed to run router architecture:', error);
-      process.exit(1);
-    });
 }

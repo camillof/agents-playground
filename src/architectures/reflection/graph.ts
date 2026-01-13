@@ -97,17 +97,3 @@ export async function runReflection(input: string, maxIterations: number = 3) {
     throw error;
   }
 }
-
-// If run directly, execute with example task
-if (import.meta.url === `file://${process.argv[1]}`) {
-  const exampleTask = 'Write a comprehensive blog post about the benefits of TypeScript, including code examples and real-world use cases.';
-
-  runReflection(exampleTask, 3)
-    .then(() => {
-      process.exit(0);
-    })
-    .catch((error) => {
-      console.error('Failed to run reflection architecture:', error);
-      process.exit(1);
-    });
-}
