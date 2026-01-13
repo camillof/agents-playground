@@ -95,10 +95,6 @@ Choose Hierarchical architecture when:
 
 ## Running the Example
 
-```bash
-npm run hierarchical
-```
-
 Watch the manager delegate to workers and synthesize their outputs.
 
 ## Next Steps

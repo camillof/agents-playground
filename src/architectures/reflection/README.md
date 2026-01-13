@@ -127,10 +127,6 @@ function shouldContinue(state: ReflectionState): string {
 
 ## Running the Example
 
-```bash
-npm run reflection
-```
-
 Watch the generate → critique → revise cycle repeat until quality is acceptable.
 
 ## Learning Points

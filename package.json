@@ -7,12 +7,7 @@
   "scripts": {
     "start": "tsx src/index.ts",
     "dev": "tsx src/index.ts",
-    "build": "tsc",
-    "sequential": "tsx src/architectures/sequential/graph.ts",
-    "router": "tsx src/architectures/router/graph.ts",
-    "parallel": "tsx src/architectures/parallel/graph.ts",
-    "reflection": "tsx src/architectures/reflection/graph.ts",
-    "hierarchical": "tsx src/architectures/hierarchical/graph.ts"
+    "build": "tsc"
   },
   "keywords": [
     "langchain",

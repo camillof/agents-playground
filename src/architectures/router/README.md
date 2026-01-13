@@ -106,10 +106,6 @@ The routing function examines `state.routerDecision` and returns the specialist 
 
 ## Running the Example
 
-```bash
-npm run router
-```
-
 Try different types of requests to see routing in action:
 - Math: "Calculate the compound interest on $1000 at 5% for 3 years"
 - Text: "Write a blog post about climate change"

@@ -109,10 +109,6 @@ The reducer merges results as agents complete, ensuring thread-safe state update
 
 ## Running the Example
 
-```bash
-npm run parallel
-```
-
 You'll see all three agents spawn simultaneously, then the aggregator combines results.
 
 ## Learning Points

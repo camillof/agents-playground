@@ -94,12 +94,6 @@ const workflow = new StateGraph(SequentialStateAnnotation)
 
 Fixed edges create the linear flow: start → analyzer → processor → synthesizer → end
 
-## Running the Example
-
-```bash
-npm run sequential
-```
-
 ## Learning Points
 
 1. **Linear Flow**: Understand how agents execute in sequence

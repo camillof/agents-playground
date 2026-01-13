@@ -2,7 +2,7 @@
 
 An educational TypeScript project for learning different multi-agent architectures using **LangChain** and **LangGraph**. This platform provides hands-on experience with 5 distinct architectural patterns, featuring verbose console output to help students understand how agents interact and coordinate.
 
-## 🎯 Learning Objectives
+## Learning Objectives
 
 - Understand different multi-agent coordination patterns
 - See how agents spawn, communicate, and complete tasks
@@ -65,7 +65,7 @@ An educational TypeScript project for learning different multi-agent architectur
 
 [→ View Documentation](src/architectures/hierarchical/README.md)
 
-## 🚀 Quick Start
+## Quick Start
 
 ### Prerequisites
 - Node.js 18+
@@ -115,17 +115,7 @@ This launches an interactive menu where you can:
 3. Watch the agents work with verbose logging
 4. Compare different architectures on the same task
 
-### Running Individual Architectures
-
-```bash
-npm run sequential    # Sequential architecture
-npm run router        # Router architecture
-npm run parallel      # Parallel architecture
-npm run reflection    # Reflection architecture
-npm run hierarchical  # Hierarchical architecture
-```
-
-## 📊 Educational Features
+## Educational Features
 
 ### Verbose Console Logging
 
@@ -162,7 +152,7 @@ Every architecture provides detailed, color-coded output showing:
 ⚡ Transition: analyzer → processor
 ```
 
-## 🎓 Learning Path
+## Learning Path
 
 ### For Beginners
 1. Start with **Sequential** - simplest pattern
@@ -185,7 +175,7 @@ Every architecture provides detailed, color-coded output showing:
 - Create custom tasks that favor certain architectures
 - Combine patterns (e.g., Router + Reflection)
 
-## 🛠️ Project Structure
+## Project Structure
 
 ```
 agents-playground/
@@ -213,27 +203,7 @@ Each architecture folder contains:
 - `nodes.ts` - Agent node implementations
 - `graph.ts` - LangGraph workflow definition
 
-## 🔧 Customization
-
-### Adding a New Tool
-
-```typescript
-// src/shared/tools/my-tool.ts
-import { DynamicStructuredTool } from '@langchain/core/tools';
-import { z } from 'zod';
-
-export const myTool = new DynamicStructuredTool({
-  name: 'my_tool',
-  description: 'What this tool does',
-  schema: z.object({
-    param: z.string().describe('Parameter description'),
-  }),
-  func: async ({ param }) => {
-    // Tool implementation
-    return JSON.stringify({ result: 'value' });
-  },
-});
-```
+## Customization
 
 ### Switching LLM Providers
 
@@ -249,14 +219,14 @@ In `.env`:
 - `normal` - Show key events only
 - `minimal` - Show only final results
 
-## 📚 Additional Resources
+## Additional Resources
 
 - [LangChain Documentation](https://js.langchain.com/docs/)
 - [LangGraph Concepts](https://langchain-ai.github.io/langgraphjs/concepts/)
 - [Multi-Agent Systems](https://langchain-ai.github.io/langgraphjs/concepts/multi_agent/)
 - [Plan file with implementation details](PLAN.md)
 
-## 🤝 Contributing
+## Contributing
 
 This is an educational project. Feel free to:
 - Add new architectures
@@ -265,11 +235,11 @@ This is an educational project. Feel free to:
 - Enhance documentation
 - Report issues or suggest improvements
 
-## 📝 License
+## License
 
 MIT License - feel free to use for learning and teaching.
 
-## 🎯 What's Next?
+## What's Next?
 
 After mastering these architectures:
 1. Build your own custom architecture
@@ -280,6 +250,6 @@ After mastering these architectures:
 
 ---
 
-**Happy Learning!** 🚀
+**Happy Learning!**
 
 *This project demonstrates fundamental multi-agent patterns. Each architecture teaches unique concepts that apply to real-world AI systems.*
