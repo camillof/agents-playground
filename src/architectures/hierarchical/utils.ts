@@ -1,5 +1,5 @@
 import { env } from '../../shared/config/environment.js';
-import { searchTool } from '../../shared/tools/search';
+import { searchTool } from '../../shared/tools/search.js';
 
 /**
  * Get the appropriate search tool based on the provider

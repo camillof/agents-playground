@@ -1,7 +1,7 @@
 import chalk from 'chalk';
 import boxen from 'boxen';
 import ora, { Ora } from 'ora';
-import { env } from '../config/environment';
+import { env } from '../config/environment.js';
 
 type LogLevel = 'verbose' | 'normal' | 'minimal';
 
