@@ -1,5 +1,5 @@
 import { StateGraph, END } from '@langchain/langgraph';
-import { HierarchicalStateAnnotation, HierarchicalState } from '../../shared/types/state.js';
+import { HierarchicalStateAnnotation, HierarchicalState } from './states.js';
 import { managerNode, researchWorkerNode, analysisWorkerNode, writingWorkerNode, toolNode } from './nodes.js';
 import { AgentLogger } from '../../shared/logging/logger.js';
 import { saveMermaidGraph } from '../../shared/logging/graph-drawer.js';

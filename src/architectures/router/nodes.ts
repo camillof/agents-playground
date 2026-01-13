@@ -1,6 +1,6 @@
 import Mustache from 'mustache';
 import { loadPrompt } from '../../shared/utils/prompt.js';
-import { RouterState } from '../../shared/types/state.js';
+import { RouterState } from './states.js';
 import { LLMFactory } from '../../shared/config/llm-factory.js';
 import { AgentLogger } from '../../shared/logging/logger.js';
 import { calculatorTool } from '../../shared/tools/calculator.js';

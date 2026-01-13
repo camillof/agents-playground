@@ -6,7 +6,7 @@ import { env } from '../../shared/config/environment.js';
 import { LLMFactory } from '../../shared/config/llm-factory.js';
 import { AgentLogger } from '../../shared/logging/logger.js';
 import { searchTool } from '../../shared/tools/search.js';
-import { HierarchicalState } from '../../shared/types/state.js';
+import { HierarchicalState } from './states.js';
 import { getSearchTool } from './utils.js';
 
 const logger = new AgentLogger('Hierarchical');

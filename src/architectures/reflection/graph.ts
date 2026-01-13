@@ -1,5 +1,5 @@
 import { StateGraph, END } from '@langchain/langgraph';
-import { ReflectionStateAnnotation, ReflectionState } from '../../shared/types/state.js';
+import { ReflectionStateAnnotation, ReflectionState } from './states.js';
 import { generatorNode, criticNode } from './nodes.js';
 import { AgentLogger } from '../../shared/logging/logger.js';
 import { saveMermaidGraph } from '../../shared/logging/graph-drawer.js';

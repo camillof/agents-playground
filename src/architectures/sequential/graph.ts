@@ -1,5 +1,5 @@
 import { StateGraph } from '@langchain/langgraph';
-import { SequentialStateAnnotation, SequentialState } from '../../shared/types/state.js';
+import { SequentialStateAnnotation, SequentialState } from './states.js';
 import { analyzerNode, processorNode, synthesizerNode } from './nodes.js';
 import { AgentLogger } from '../../shared/logging/logger.js';
 import { saveMermaidGraph } from '../../shared/logging/graph-drawer.js';

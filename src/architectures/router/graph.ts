@@ -1,5 +1,5 @@
 import { StateGraph, END } from '@langchain/langgraph';
-import { RouterStateAnnotation, RouterState } from '../../shared/types/state.js';
+import { RouterStateAnnotation, RouterState } from './states.js';
 import { routerNode, mathSpecialistNode, textSpecialistNode, codeSpecialistNode, toolNode } from './nodes.js';
 import { AgentLogger } from '../../shared/logging/logger.js';
 import { saveMermaidGraph } from '../../shared/logging/graph-drawer.js';

@@ -1,6 +1,6 @@
 import Mustache from 'mustache';
 import { loadPrompt } from '../../shared/utils/prompt.js';
-import { SequentialState } from '../../shared/types/state.js';
+import { SequentialState } from './states.js';
 import { LLMFactory } from '../../shared/config/llm-factory.js';
 import { AgentLogger } from '../../shared/logging/logger.js';
 
