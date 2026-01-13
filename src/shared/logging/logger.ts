@@ -51,18 +51,62 @@ export class AgentLogger {
   }
 
   /**
+   * Format complex objects for display
+   */
+  private formatData(data: any, maxLength: number = 150): string {
+    if (typeof data === 'string') {
+      return data.length > maxLength ? data.substring(0, maxLength) + '...' : data;
+    }
+
+    if (typeof data === 'object' && data !== null) {
+      // For objects, show a summary with key-value pairs
+      const entries = Object.entries(data);
+      if (entries.length === 0) return '{}';
+
+      const formatted = entries.map(([key, value]) => {
+        let valueStr: string;
+        if (typeof value === 'string') {
+          // Truncate long strings
+          valueStr = value.length > maxLength ? value.substring(0, maxLength) + '...' : value;
+          // Show first line only for multi-line strings
+          const firstLine = valueStr.split('\n')[0];
+          valueStr = firstLine.length < valueStr.length ? firstLine + '...' : firstLine;
+        } else if (typeof value === 'object') {
+          valueStr = Array.isArray(value) ? `[Array: ${value.length} items]` : '[Object]';
+        } else {
+          valueStr = String(value);
+        }
+        return `${key}: ${valueStr}`;
+      });
+
+      return formatted.join('\n');
+    }
+
+    return String(data);
+  }
+
+  /**
    * Log when an agent is spawned
    */
   agentStart(name: string, role: string, input: any) {
     if (!this.shouldLog('normal')) return;
-    console.log('\n' + chalk.bold.green(`┌─ 🤖 Agent Spawned: ${name}`));
-    console.log(chalk.gray(`│  Role: ${role}`));
 
-    const inputStr = typeof input === 'object' ? JSON.stringify(input, null, 2) : String(input);
-    const lines = inputStr.split('\n');
-    lines.forEach((line) => {
-      console.log(chalk.gray(`│  Input: ${line}`));
-    });
+    const formattedInput = this.formatData(input);
+
+    console.log(
+      '\n' +
+        boxen(
+          chalk.bold.green(`🤖 Agent Spawned: ${name}\n`) +
+          chalk.cyan(`Role: `) + chalk.white(`${role}\n\n`) +
+          chalk.cyan(`Input:\n`) + chalk.gray(formattedInput),
+          {
+            padding: { left: 2, right: 2, top: 1, bottom: 1 },
+            margin: { left: 0, right: 0, top: 0, bottom: 0 },
+            borderStyle: 'round',
+            borderColor: 'green',
+          }
+        )
+    );
 
     this.indentLevel++;
   }
@@ -130,13 +174,21 @@ export class AgentLogger {
    */
   agentComplete(name: string, output: any) {
     if (this.shouldLog('normal')) {
-      console.log(chalk.bold.green(`└─ ✓ Agent Complete: ${name}`));
+      const formattedOutput = this.formatData(output);
 
-      const outputStr = typeof output === 'object' ? JSON.stringify(output, null, 2) : String(output);
-      const lines = outputStr.split('\n');
-      lines.forEach((line) => {
-        console.log(chalk.gray(`   Output: ${line}`));
-      });
+      console.log(
+        '\n' +
+          boxen(
+            chalk.bold.green(`✓ Agent Complete: ${name}\n\n`) +
+            chalk.cyan(`Output:\n`) + chalk.gray(formattedOutput),
+            {
+              padding: { left: 2, right: 2, top: 1, bottom: 1 },
+              margin: { left: 0, right: 0, top: 0, bottom: 0 },
+              borderStyle: 'round',
+              borderColor: 'green',
+            }
+          )
+      );
     }
 
     // Always decrease indent level, even if not logging, to keep state consistent if level changes
